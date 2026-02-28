@@ -3,6 +3,7 @@ import "./globals.css";
 export const metadata = {
   title: "Zefla Store — Revenue Tracker",
   description: "Daily revenue tracker for PlayStation & Babyfoot",
+  viewport: "width=device-width, initial-scale=1",
 };
 
 export default function RootLayout({ children }) {
