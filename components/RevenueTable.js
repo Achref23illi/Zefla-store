@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import RevenueForm from "./RevenueForm";
-
-const fmt = (n) =>
-  new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(n) + " DA";
+import { fmt } from "@/lib/constants";
 
 function formatDate(dateStr) {
   const [y, m, d] = dateStr.split("-");

@@ -2,84 +2,151 @@
 
 import { useEffect, useState } from "react";
 import StatsCards from "@/components/StatsCards";
-import RevenueForm from "@/components/RevenueForm";
-import RevenueTable from "@/components/RevenueTable";
+import AddEntryView from "@/components/AddEntryView";
+import HistoryView from "@/components/HistoryView";
+import BottomNav from "@/components/BottomNav";
+import FloatingButton from "@/components/FloatingButton";
 
 export default function HomePage() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [addMode, setAddMode] = useState("revenue");
   const [revenues, setRevenues] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(true);
 
   useEffect(() => {
-    fetch("/api/revenues")
-      .then((r) => r.json())
-      .then((data) => {
-        setRevenues(Array.isArray(data) ? data : []);
+    Promise.all([
+      fetch("/api/revenues").then((r) => r.json()),
+      fetch("/api/expenses").then((r) => r.json()),
+    ])
+      .then(([revData, expData]) => {
+        setRevenues(Array.isArray(revData) ? revData : []);
+        setExpenses(Array.isArray(expData) ? expData : []);
       })
       .finally(() => setLoading(false));
   }, []);
 
-  function handleAdd(newEntry) {
-    setRevenues((prev) => [newEntry, ...prev].sort((a, b) => b.date.localeCompare(a.date)));
-  }
-
-  function handleUpdate(updated) {
+  // Revenue handlers
+  function handleAddRevenue(newEntry) {
     setRevenues((prev) =>
-      prev.map((r) => (r.id === updated.id ? updated : r))
+      [newEntry, ...prev].sort((a, b) => b.date.localeCompare(a.date))
     );
   }
 
-  function handleDelete(id) {
+  function handleUpdateRevenue(updated) {
+    setRevenues((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+  }
+
+  function handleDeleteRevenue(id) {
     setRevenues((prev) => prev.filter((r) => r.id !== id));
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Stats */}
-      {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 animate-pulse">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="card h-20 bg-gray-100" />
-          ))}
-        </div>
-      ) : (
-        <StatsCards revenues={revenues} />
-      )}
+  // Expense handlers
+  function handleAddExpense(newExpense) {
+    setExpenses((prev) =>
+      [newExpense, ...prev].sort((a, b) => b.date.localeCompare(a.date))
+    );
+  }
 
-      {/* Add Entry */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-gray-800">
-            {showForm ? "Add Daily Entry" : "Daily Entries"}
-          </h2>
+  function handleUpdateExpense(updated) {
+    setExpenses((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+  }
+
+  function handleDeleteExpense(id) {
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+  }
+
+  // FAB handlers
+  function handleFABRevenue() {
+    setAddMode("revenue");
+    setActiveTab("add");
+  }
+
+  function handleFABExpense() {
+    setAddMode("expense");
+    setActiveTab("add");
+  }
+
+  return (
+    <>
+      {/* Desktop tab bar */}
+      <div className="hidden sm:flex rounded-xl bg-gray-100 p-1 mb-6">
+        {[
+          { id: "dashboard", label: "Dashboard" },
+          { id: "add", label: "Add Entry" },
+          { id: "history", label: "History" },
+        ].map((tab) => (
           <button
-            onClick={() => setShowForm((v) => !v)}
-            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              activeTab === tab.id
+                ? "bg-white shadow-sm text-blue-600"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
           >
-            {showForm ? "Hide form" : "+ Add entry"}
+            {tab.label}
           </button>
-        </div>
-        {showForm && <RevenueForm onSuccess={handleAdd} />}
+        ))}
       </div>
 
-      {/* History */}
-      <div>
-        <h2 className="font-semibold text-gray-800 mb-3">
-          History{" "}
-          {revenues.length > 0 && (
-            <span className="text-gray-400 font-normal text-sm">({revenues.length} entries)</span>
-          )}
-        </h2>
-        {loading ? (
-          <div className="card h-40 animate-pulse bg-gray-100" />
-        ) : (
-          <RevenueTable
-            revenues={revenues}
-            onUpdate={handleUpdate}
-            onDelete={handleDelete}
+      {/* Tab content */}
+      <div key={activeTab} className="tab-content-enter">
+        {activeTab === "dashboard" && (
+          <>
+            {loading ? (
+              <div className="space-y-3 animate-pulse">
+                <div className="card h-28 bg-gray-100" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="card h-24 bg-gray-100" />
+                  <div className="card h-24 bg-gray-100" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="card h-20 bg-gray-100" />
+                  <div className="card h-20 bg-gray-100" />
+                </div>
+              </div>
+            ) : (
+              <StatsCards revenues={revenues} expenses={expenses} />
+            )}
+          </>
+        )}
+
+        {activeTab === "add" && (
+          <AddEntryView
+            onAddRevenue={handleAddRevenue}
+            onAddExpense={handleAddExpense}
+            initialMode={addMode}
           />
         )}
+
+        {activeTab === "history" && (
+          <>
+            {loading ? (
+              <div className="card h-40 animate-pulse bg-gray-100" />
+            ) : (
+              <HistoryView
+                revenues={revenues}
+                expenses={expenses}
+                onUpdateRevenue={handleUpdateRevenue}
+                onDeleteRevenue={handleDeleteRevenue}
+                onUpdateExpense={handleUpdateExpense}
+                onDeleteExpense={handleDeleteExpense}
+              />
+            )}
+          </>
+        )}
       </div>
-    </div>
+
+      {/* FAB - mobile only, hidden on add tab */}
+      <FloatingButton
+        onAddRevenue={handleFABRevenue}
+        onAddExpense={handleFABExpense}
+        visible={activeTab !== "add"}
+      />
+
+      {/* Bottom nav - mobile only */}
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+    </>
   );
 }
